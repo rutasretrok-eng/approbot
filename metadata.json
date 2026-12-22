@@ -1,0 +1,6 @@
+{
+  "name": "Rastaboti BLE & Live Lab",
+  "description": "Consola de prueba para el robot animatrónico Rastaboti / Brincabot con Bluetooth BLE (HM-10), captura de foto bajo demanda y Gemini Live API.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
