@@ -250,9 +250,21 @@ export function useRastabotiController() {
 
       closeLiveSocket();
 
+      const envWsUrl = (import.meta.env.VITE_LIVE_WS_URL as string | undefined)?.trim();
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${protocol}//${window.location.host}/api/live`;
+      const normalizedEnvUrl = envWsUrl
+        ? envWsUrl
+            .replace(/^https:\/\//i, "wss://")
+            .replace(/^http:\/\//i, "ws://")
+            .replace(/\/+$/, "")
+        : "";
+      const wsUrl = normalizedEnvUrl
+        ? normalizedEnvUrl.endsWith("/api/live")
+          ? normalizedEnvUrl
+          : `${normalizedEnvUrl}/api/live`
+        : `${protocol}//${window.location.host}/api/live`;
       const ws = new WebSocket(wsUrl);
+
       wsRef.current = ws;
 
       let settled = false;
