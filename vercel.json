@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/live",
+      "destination": "https://approbot-production.up.railway.app/api/live"
+    }
+  ]
+}
