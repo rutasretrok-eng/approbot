@@ -621,4 +621,5 @@ export function useRastabotiController() {
     handleModeSimon,
     sendLiveJson,
     setStateSynced,
-    startCou
+    startCountdown);
+}
