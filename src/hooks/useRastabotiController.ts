@@ -250,8 +250,9 @@ export function useRastabotiController() {
 
       closeLiveSocket();
 
+      const configuredWsUrl = import.meta.env.VITE_LIVE_WS_URL?.trim();
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${protocol}//${window.location.host}/api/live`;
+      const wsUrl = configuredWsUrl || `${protocol}//${window.location.host}/api/live`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
@@ -620,89 +621,4 @@ export function useRastabotiController() {
     handleModeSimon,
     sendLiveJson,
     setStateSynced,
-    startCountdown,
-  ]);
-
-  const connectBle = useCallback(async () => {
-    await audioRef.current?.ensurePlaybackReady().catch(() => undefined);
-
-    if (!bleRef.current) return;
-    if (bleRef.current.isConnected()) {
-      bleRef.current.disconnect();
-      return;
-    }
-
-    if (!Hm10BleService.isSupported()) {
-      setBleState("unsupported");
-      setErrorBanner(
-        "Web Bluetooth no está disponible en este navegador. Usá Chrome en Android o Desktop sobre HTTPS; mientras tanto podés usar los botones de simulación."
-      );
-      addLog("SYS", "Web Bluetooth no soportado en este navegador", "warn");
-      return;
-    }
-
-    setErrorBanner(null);
-    setBleState("connecting");
-    try {
-      const name = await bleRef.current.connect();
-      setBleState("connected");
-      setBleDeviceName(name);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "No se pudo conectar al HM-10";
-      setBleState("disconnected");
-      // User cancelling the Chrome BLE picker is normal; log quietly without alarming banner
-      if (msg.toLowerCase().includes("cancel")) {
-        addLog("SYS", "Selección BLE cancelada por el usuario", "info");
-      } else {
-        setErrorBanner(msg);
-        addLog("SYS", `Error BLE: ${msg}`, "error");
-      }
-    }
-  }, [addLog]);
-
-  const triggerManualPhoto = useCallback(async () => {
-    await captureAndSendFreshPhoto("Captura manual");
-  }, [captureAndSendFreshPhoto]);
-
-  const applySystemInstructionNow = useCallback(() => {
-    if (wsReadyRef.current) {
-      sendLiveJson({
-        type: "updateSystemInstruction",
-        systemInstruction: configRef.current.systemInstruction,
-      });
-      addLog("GEMINI", "Personalidad actualizada en la sesión activa", "success");
-    } else {
-      addLog("SYS", "Personalidad guardada para el próximo turno", "info");
-    }
-  }, [addLog, sendLiveJson]);
-
-  const clearLogs = useCallback(() => {
-    setLogs([]);
-  }, []);
-
-  return {
-    robotState,
-    bleState,
-    bleDeviceName,
-    photoCount,
-    lastPhoto,
-    logs,
-    transcripts,
-    micLevel,
-    countdownSec,
-    cameraBusy,
-    liveConnected,
-    errorBanner,
-    config,
-    setConfig,
-    setErrorBanner,
-    connectBle,
-    handleBtnTalk,
-    handleModeSimon,
-    handleModeIdle,
-    goToStandby,
-    triggerManualPhoto,
-    applySystemInstructionNow,
-    clearLogs,
-  };
-}
+    startCou
