@@ -429,12 +429,6 @@ export function useRastabotiController() {
 
         bleRef.current?.sendCommand("LISTEN_ON");
         setStateSynced("ESCUCHANDO");
-
-        // El robot toma la iniciativa: saluda primero y después escucha
-        sendLiveJson({
-          type: "text",
-          text: "Una persona acaba de apretar el botón para hablar con vos. Empezá vos la charla ahora: saludala en una o dos frases cortas, según tu personalidad y lo que ves, y proponé algo para hacer juntos o hacé una pregunta. Después esperá su respuesta.",
-        });
         addLog(
           "AUDIO",
           `Micrófono abierto · esperando voz (${configRef.current.silenceTimeoutSec}s máx.)`,
@@ -461,7 +455,6 @@ export function useRastabotiController() {
       clearTimers,
       goToStandby,
       openLiveSession,
-      sendLiveJson,
       setStateSynced,
       startCountdown,
     ]
