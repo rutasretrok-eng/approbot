@@ -56,6 +56,7 @@ export function useRastabotiController() {
   const silenceTimerRef = useRef<number | null>(null);
   const countdownIntervalRef = useRef<number | null>(null);
   const speechDetectedRef = useRef<boolean>(false);
+  const greetingRef = useRef<boolean>(false); // true mientras el robot saluda
   const photoCapturedForTurnRef = useRef<boolean>(false);
   const isCapturingRef = useRef<boolean>(false);
   const vadStreakRef = useRef<number>(0);
@@ -435,6 +436,7 @@ export function useRastabotiController() {
 
         if (token !== turnTokenRef.current) return;
 
+        greetingRef.current = true;
         await audioRef.current?.startMicrophone();
         if (token !== turnTokenRef.current) {
           audioRef.current?.stopMicrophone();
@@ -551,7 +553,13 @@ export function useRastabotiController() {
           return;
         }
 
-        if (state === "HABLANDO" && configRef.current.muteMicWhileSpeaking) {
+        // Durante el saludo, o si habla con el micrófono silenciado, se envía silencio
+        // (cortar el envío de golpe hacía que Gemini se interrumpiera)
+        if (greetingRef.current || (state === "HABLANDO" && configRef.current.muteMicWhileSpeaking)) {
+          vadStreakRef.current = 0;
+          if (wsReadyRef.current) {
+            sendLiveJson({ type: "audio", data: window.btoa("\0".repeat(window.atob(base64).length)) });
+          }
           return;
         }
 
@@ -594,6 +602,7 @@ export function useRastabotiController() {
         addLog("AUDIO", "Robot hablando · enviado SPEAK_ON");
       },
       onPlaybackEnd: () => {
+        greetingRef.current = false;
         bleRef.current?.sendCommand("SPEAK_OFF");
         addLog("AUDIO", "Robot terminó de hablar · enviado SPEAK_OFF");
 
