@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ProfileBar } from "./ProfileBar";
 import { RotateCcw, Check } from "lucide-react";
 import { Dispatch, SetStateAction } from "react";
 import {
@@ -21,6 +23,7 @@ export function SettingsPanel({
   lowPowerDark,
   onToggleLowPower,
 }: SettingsPanelProps) {
+  const [applied, setApplied] = useState(false); // aviso visual del botón
   return (
     <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-5 space-y-5">
       <div className="flex items-center justify-between gap-4">
@@ -45,6 +48,8 @@ export function SettingsPanel({
           {lowPowerDark ? "Pantalla OLED oscura" : "Pantalla clara"}
         </button>
       </div>
+
+      <ProfileBar config={config} setConfig={setConfig} />
 
       {/* System Instruction */}
       <div className="space-y-2">
@@ -77,16 +82,20 @@ export function SettingsPanel({
             setConfig((prev) => ({ ...prev, systemInstruction: e.target.value }))
           }
           className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-black px-3.5 py-2.5 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50 resize-y"
-          placeholder="Describí cómo habla Rastaboti..."
+          placeholder="Describí cómo habla PapaiRobot..."
         />
         <div className="flex justify-end">
           <button
             type="button"
-            onClick={onApplyPersonality}
-            className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-zinc-100 dark:text-zinc-950 hover:opacity-90 transition-opacity inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            onClick={() => {
+              onApplyPersonality();
+              setApplied(true);
+              window.setTimeout(() => setApplied(false), 2500);
+            }}
+            className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold ${applied ? "bg-emerald-600 text-white" : "bg-slate-900 text-white dark:bg-zinc-100 dark:text-zinc-950"} hover:opacity-90 transition-opacity inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer`}
           >
             <Check className="w-3.5 h-3.5" />
-            Aplicar personalidad
+            {applied ? "¡Aplicada y guardada!" : "Aplicar personalidad"}
           </button>
         </div>
       </div>
