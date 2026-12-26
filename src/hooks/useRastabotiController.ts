@@ -251,7 +251,21 @@ export function useRastabotiController() {
       closeLiveSocket();
 
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${protocol}//${window.location.host}/api/live`;
+      // Servidor en Railway: usa la variable de Vercel y, si falta, la direccion fija
+      // @ts-ignore
+      let base: string = (import.meta.env.VITE_LIVE_WS_URL || "").trim();
+      if (!base && window.location.hostname.endsWith(".vercel.app")) {
+        base = "https://approbot-production.up.railway.app";
+      }
+      base = base
+        .replace(/^https:\/\//i, "wss://")
+        .replace(/^http:\/\//i, "ws://")
+        .replace(/\/+$/, "");
+      const wsUrl = base
+        ? base.endsWith("/api/live")
+          ? base
+          : `${base}/api/live`
+        : `${protocol}//${window.location.host}/api/live`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
@@ -429,6 +443,12 @@ export function useRastabotiController() {
 
         bleRef.current?.sendCommand("LISTEN_ON");
         setStateSynced("ESCUCHANDO");
+
+        // El robot toma la iniciativa: saluda primero y despues escucha
+        sendLiveJson({
+          type: "text",
+          text: "Una persona acaba de apretar el botón para hablar con vos. Empezá vos la charla ahora: saludala en una o dos frases cortas, según tu personalidad y lo que ves, y proponé algo para hacer juntos o hacé una pregunta. Después esperá su respuesta.",
+        });
         addLog(
           "AUDIO",
           `Micrófono abierto · esperando voz (${configRef.current.silenceTimeoutSec}s máx.)`,
@@ -455,6 +475,7 @@ export function useRastabotiController() {
       clearTimers,
       goToStandby,
       openLiveSession,
+      sendLiveJson,
       setStateSynced,
       startCountdown,
     ]
