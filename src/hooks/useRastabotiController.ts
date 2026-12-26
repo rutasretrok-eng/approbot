@@ -749,6 +749,9 @@ export function useRastabotiController() {
     handleModeIdle,
     goToStandby,
     triggerManualPhoto,
+    sendRobotCommand: (cmd: string) => {
+      bleRef.current?.sendCommand(cmd);
+    },
     applySystemInstructionNow,
     clearLogs,
   };
