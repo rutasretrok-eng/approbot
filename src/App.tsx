@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { EventLogPanel } from "./components/EventLogPanel";
 import { RobotFace } from "./components/RobotFace";
 import { SettingsPanel } from "./components/SettingsPanel";
+import { SessionTimer } from "./components/SessionTimer";
 import { useRastabotiController } from "./hooks/useRastabotiController";
 import { RobotState } from "./types/robot";
 
@@ -288,6 +289,11 @@ export default function App() {
                   />
                 </div>
               </div>
+
+              <SessionTimer
+                state={robotState}
+                onExpire={() => goToStandby("ESPERA", "Tiempo máximo de charla")}
+              />
 
               {/* Audio Input Meter & Active Countdown */}
               <div className="pt-3 border-t border-slate-100 dark:border-zinc-900 flex flex-wrap items-center justify-between gap-4">
