@@ -6,6 +6,7 @@ import {
   BleConnectionState,
   CapturedPhoto,
   DEFAULT_ROBOT_CONFIG,
+  DEFAULT_GREETING,
   EventLogEntry,
   LogCategory,
   RobotConfig,
@@ -43,7 +44,23 @@ export function useRastabotiController() {
   const [cameraBusy, setCameraBusy] = useState<boolean>(false);
   const [liveConnected, setLiveConnected] = useState<boolean>(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
-  const [config, setConfig] = useState<RobotConfig>(DEFAULT_ROBOT_CONFIG);
+  // Los ajustes se guardan en este celular y se recuperan al abrir la app
+  const [config, setConfig] = useState<RobotConfig>(() => {
+    try {
+      const saved = window.localStorage.getItem("rastabotiConfig");
+      if (saved) return { ...DEFAULT_ROBOT_CONFIG, ...JSON.parse(saved) };
+    } catch {
+      // sin almacenamiento: se usan los valores de fábrica
+    }
+    return DEFAULT_ROBOT_CONFIG;
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("rastabotiConfig", JSON.stringify(config));
+    } catch {
+      // ignorar
+    }
+  }, [config]);
 
   // Refs to avoid stale closures inside audio/WS/BLE/timer callbacks
   const robotStateRef = useRef<RobotState>("ESPERA");
@@ -449,7 +466,7 @@ export function useRastabotiController() {
         // El robot toma la iniciativa: saluda primero y despues escucha
         sendLiveJson({
           type: "text",
-          text: "Una persona acaba de apretar el botón para hablar con vos. Empezá vos la charla ahora: saludala en una o dos frases cortas, según tu personalidad y lo que ves, y proponé algo para hacer juntos o hacé una pregunta. Después esperá su respuesta.",
+          text: configRef.current.greetingText || DEFAULT_GREETING,
         });
         addLog(
           "AUDIO",
