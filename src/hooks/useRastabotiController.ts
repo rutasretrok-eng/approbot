@@ -333,6 +333,13 @@ export function useRastabotiController() {
           return;
         }
 
+        if (msg.type === "robotCommand" && (msg as { cmd?: string }).cmd) {
+          const cmd = (msg as { cmd?: string }).cmd as string;
+          addLog("GEMINI", `Función por voz: ${cmd}`);
+          bleRef.current?.sendCommand(cmd);
+          return;
+        }
+
         if (msg.type === "audio" && msg.data) {
           audioRef.current?.enqueueOutputAudio(msg.data);
           return;
