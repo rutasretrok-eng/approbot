@@ -41,7 +41,11 @@ export interface RobotConfig {
   facingMode: "user" | "environment";
   muteMicWhileSpeaking: boolean;
   vadThreshold: number;
+  greetingText?: string;
 }
+
+export const DEFAULT_GREETING =
+  "Uma pessoa apertou o botão para falar com você. Comece você: cumprimente em uma ou duas frases curtas, proponha algo ou faça uma pergunta, e depois espere a resposta.";
 
 export const DEFAULT_SYSTEM_INSTRUCTION =
   "Sos Rastaboti (también conocido como Brincabot), un robot animatrónico amigable, curioso y divertido. Respondé siempre en español claro, con frases cortas, alegres y fáciles de entender, aptas para chicos y adultos. Cuando recibas una foto nueva, observá quién o qué hay frente a vos y respondé con naturalidad sin sonar robótico.";
