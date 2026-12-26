@@ -250,21 +250,9 @@ export function useRastabotiController() {
 
       closeLiveSocket();
 
-      const envWsUrl = (import.meta.env.VITE_LIVE_WS_URL as string | undefined)?.trim();
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const normalizedEnvUrl = envWsUrl
-        ? envWsUrl
-            .replace(/^https:\/\//i, "wss://")
-            .replace(/^http:\/\//i, "ws://")
-            .replace(/\/+$/, "")
-        : "";
-      const wsUrl = normalizedEnvUrl
-        ? normalizedEnvUrl.endsWith("/api/live")
-          ? normalizedEnvUrl
-          : `${normalizedEnvUrl}/api/live`
-        : `${protocol}//${window.location.host}/api/live`;
+      const wsUrl = `${protocol}//${window.location.host}/api/live`;
       const ws = new WebSocket(wsUrl);
-
       wsRef.current = ws;
 
       let settled = false;
@@ -441,6 +429,12 @@ export function useRastabotiController() {
 
         bleRef.current?.sendCommand("LISTEN_ON");
         setStateSynced("ESCUCHANDO");
+
+        // El robot toma la iniciativa: saluda primero y después escucha
+        sendLiveJson({
+          type: "text",
+          text: "Una persona acaba de apretar el botón para hablar con vos. Empezá vos la charla ahora: saludala en una o dos frases cortas, según tu personalidad y lo que ves, y proponé algo para hacer juntos o hacé una pregunta. Después esperá su respuesta.",
+        });
         addLog(
           "AUDIO",
           `Micrófono abierto · esperando voz (${configRef.current.silenceTimeoutSec}s máx.)`,
@@ -467,6 +461,7 @@ export function useRastabotiController() {
       clearTimers,
       goToStandby,
       openLiveSession,
+      sendLiveJson,
       setStateSynced,
       startCountdown,
     ]
