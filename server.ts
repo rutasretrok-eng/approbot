@@ -13,6 +13,33 @@ const __dirname = path.dirname(__filename);
 const DEFAULT_SYSTEM_INSTRUCTION =
   "Sos Rastaboti (también conocido como Brincabot), un robot animatrónico amigable, curioso y divertido. Respondé siempre en español rioplatense o neutro claro, con frases cortas, naturales y expresivas, aptas para chicos y adultos. Cuando recibas una foto nueva de la cámara, observá qué hay o quién está frente a vos y respondé con naturalidad como si lo estuvieras mirando, sin decir 'en la imagen veo'.";
 
+// Funciones que Gemini puede activar durante la charla (en cualquier idioma)
+const ROBOT_TOOLS = [
+  {
+    functionDeclarations: [
+      {
+        name: "tirar_burbujas",
+        description:
+          "Activa la máquina de burbujas del robot. Usala solo cuando una persona pida burbujas.",
+      },
+      {
+        name: "reproducir_efecto",
+        description:
+          "Reproduce un efecto de sonido del robot: bocina (buzina), grito o risa. Usala solo cuando una persona lo pida.",
+        parameters: {
+          type: "OBJECT",
+          properties: {
+            efecto: { type: "STRING", enum: ["bocina", "grito", "risa"] },
+          },
+          required: ["efecto"],
+        },
+      },
+    ],
+  },
+];
+const EFECTOS: Record<string, string> = { bocina: "CMD_FX_1", grito: "CMD_FX_2", risa: "CMD_FX_3" };
+const BURBUJAS_POR_CHARLA = 2;
+
 // Live API (BidiGenerateContent) requires v1beta
 const liveAi = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -54,6 +81,35 @@ async function startServer() {
     let isClosing = false;
     let isReady = false;
     const pendingMessages: ClientMessage[] = [];
+    let burbujasUsadas = 0;
+    let ultimaBurbujaMs = 0;
+
+    // Atiende el pedido de Gemini: avisa a la app y le contesta a Gemini
+    const atenderFunciones = (calls: { id?: string; name?: string; args?: Record<string, unknown> }[]) => {
+      const functionResponses = calls.map((call) => {
+        let resultado = "función desconocida";
+        if (call.name === "tirar_burbujas") {
+          if (burbujasUsadas >= BURBUJAS_POR_CHARLA) {
+            resultado = "no se puede: ya se usaron todas las burbujas de esta charla";
+          } else if (Date.now() - ultimaBurbujaMs < 5000) {
+            resultado = "las burbujas ya están saliendo";
+          } else {
+            burbujasUsadas++;
+            ultimaBurbujaMs = Date.now();
+            safeSend({ type: "robotCommand", cmd: "CMD_BURBUJAS" });
+            resultado = "burbujas activadas";
+          }
+        } else if (call.name === "reproducir_efecto") {
+          const cmd = EFECTOS[String(call.args?.efecto)];
+          if (cmd) {
+            safeSend({ type: "robotCommand", cmd });
+            resultado = "efecto reproducido";
+          }
+        }
+        return { id: call.id, name: call.name, response: { result: resultado } };
+      });
+      session?.sendToolResponse({ functionResponses });
+    };
 
     const safeSend = (payload: Record<string, unknown>) => {
       if (clientWs.readyState === WebSocket.OPEN) {
@@ -146,6 +202,7 @@ async function startServer() {
                 },
               },
               systemInstruction,
+              tools: ROBOT_TOOLS as any,
               inputAudioTranscription: {},
               outputAudioTranscription: {},
             },
@@ -154,6 +211,10 @@ async function startServer() {
                 // Connected to Gemini Live backend
               },
               onmessage: (message: LiveServerMessage) => {
+                if (message.toolCall?.functionCalls) {
+                  atenderFunciones(message.toolCall.functionCalls);
+                }
+
                 const content = message.serverContent;
                 if (!content) return;
 
