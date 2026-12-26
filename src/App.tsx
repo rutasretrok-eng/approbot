@@ -17,6 +17,7 @@ import { EventLogPanel } from "./components/EventLogPanel";
 import { RobotFace } from "./components/RobotFace";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { SessionTimer } from "./components/SessionTimer";
+import { RobotControls } from "./components/RobotControls";
 import { useRastabotiController } from "./hooks/useRastabotiController";
 import { RobotState } from "./types/robot";
 
@@ -94,6 +95,7 @@ export default function App() {
     handleModeSimon,
     handleModeIdle,
     goToStandby,
+    sendRobotCommand,
     triggerManualPhoto,
     applySystemInstructionNow,
     clearLogs,
@@ -366,6 +368,13 @@ export default function App() {
                 </button>
               </div>
             </section>
+
+            <RobotControls
+              connected={bleState === "connected"}
+              talking={robotState !== "ESPERA" && robotState !== "PAUSA"}
+              onStopTalk={() => goToStandby("ESPERA", "Control desde la app")}
+              onSend={sendRobotCommand}
+            />
 
             {/* Hardware Simulation & Manual Test Controls */}
             <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-5 space-y-3">
