@@ -126,7 +126,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
           {/* Zone 1: Single text brand wordmark */}
           <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-zinc-100 whitespace-nowrap shrink-0">
-            Rastaboti Lab
+            PapaiRobot
           </span>
 
           {/* Zone 2: Concise single-line navigation links */}
@@ -435,7 +435,7 @@ export default function App() {
                 <div className="flex-1 rounded-xl border border-slate-100 dark:border-zinc-900 bg-slate-50 dark:bg-black p-3 space-y-2.5 max-h-[220px] overflow-y-auto">
                   {transcripts.length === 0 ? (
                     <p className="text-xs text-slate-500 dark:text-zinc-500 py-6 text-center">
-                      Acá vas a ver lo que escucha y responde Rastaboti en tiempo real.
+                      Acá vas a ver lo que escucha y responde PapaiRobot en tiempo real.
                     </p>
                   ) : (
                     transcripts.map((item) => (
@@ -448,7 +448,7 @@ export default function App() {
                                 : "text-emerald-600 dark:text-emerald-400 font-semibold"
                             }
                           >
-                            {item.role === "robot" ? "Rastaboti" : "Persona"}
+                            {item.role === "robot" ? "PapaiRobot" : "Persona"}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">{item.timestamp}</span>
