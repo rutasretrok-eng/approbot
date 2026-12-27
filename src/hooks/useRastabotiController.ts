@@ -74,6 +74,8 @@ export function useRastabotiController() {
   const countdownIntervalRef = useRef<number | null>(null);
   const speechDetectedRef = useRef<boolean>(false);
   const greetingRef = useRef<boolean>(false); // true mientras el robot saluda
+  // Sonido que espera a que el robot termine su frase
+  const pendingFxRef = useRef<{ cmd: string; hablo: boolean; timer: number } | null>(null);
   const photoCapturedForTurnRef = useRef<boolean>(false);
   const isCapturingRef = useRef<boolean>(false);
   const vadStreakRef = useRef<number>(0);
@@ -302,6 +304,9 @@ export function useRastabotiController() {
             type: "start",
             systemInstruction: configRef.current.systemInstruction,
             voiceName: configRef.current.voiceName,
+            efectos: (configRef.current.efectos ?? "bocina\ngrito\nrisa").split("\n"),
+            palabraSecreta: configRef.current.palabraSecreta ?? "magia",
+            frases: (configRef.current.frases ?? "").split("\n"),
           })
         );
       };
@@ -340,7 +345,19 @@ export function useRastabotiController() {
           return;
         }
 
+        if (msg.type === "pendingEffect" && (msg as { cmd?: string }).cmd) {
+          const cmd = (msg as { cmd?: string }).cmd as string;
+          if (pendingFxRef.current) window.clearTimeout(pendingFxRef.current.timer);
+          const timer = window.setTimeout(() => {
+            pendingFxRef.current = null;
+            bleRef.current?.sendCommand(cmd);
+          }, 12000); // respaldo si no llega a decir la frase
+          pendingFxRef.current = { cmd, hablo: false, timer };
+          return;
+        }
+
         if (msg.type === "audio" && msg.data) {
+          if (pendingFxRef.current) pendingFxRef.current.hablo = true;
           audioRef.current?.enqueueOutputAudio(msg.data);
           return;
         }
@@ -461,6 +478,8 @@ export function useRastabotiController() {
         if (token !== turnTokenRef.current) return;
 
         greetingRef.current = true;
+        if (pendingFxRef.current) window.clearTimeout(pendingFxRef.current.timer);
+        pendingFxRef.current = null;
         await audioRef.current?.startMicrophone();
         if (token !== turnTokenRef.current) {
           audioRef.current?.stopMicrophone();
@@ -627,6 +646,12 @@ export function useRastabotiController() {
       },
       onPlaybackEnd: () => {
         greetingRef.current = false;
+        const fx = pendingFxRef.current;
+        if (fx?.hablo) {
+          window.clearTimeout(fx.timer);
+          pendingFxRef.current = null;
+          bleRef.current?.sendCommand(fx.cmd);
+        }
         bleRef.current?.sendCommand("SPEAK_OFF");
         addLog("AUDIO", "Robot terminó de hablar · enviado SPEAK_OFF");
 
