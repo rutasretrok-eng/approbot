@@ -13,32 +13,31 @@ const __dirname = path.dirname(__filename);
 const DEFAULT_SYSTEM_INSTRUCTION =
   "Sos Rastaboti (también conocido como Brincabot), un robot animatrónico amigable, curioso y divertido. Respondé siempre en español rioplatense o neutro claro, con frases cortas, naturales y expresivas, aptas para chicos y adultos. Cuando recibas una foto nueva de la cámara, observá qué hay o quién está frente a vos y respondé con naturalidad como si lo estuvieras mirando, sin decir 'en la imagen veo'.";
 
-// Funciones que Gemini puede activar durante la charla (en cualquier idioma)
-const ROBOT_TOOLS = [
-  {
-    functionDeclarations: [
-      {
-        name: "tirar_burbujas",
-        description:
-          "Activa la máquina de burbujas del robot. Usala solo cuando una persona pida burbujas.",
-      },
-      {
-        name: "reproducir_efecto",
-        description:
-          "Reproduce un efecto de sonido del robot: bocina (buzina), grito o risa. Usala solo cuando una persona lo pida.",
-        parameters: {
-          type: "OBJECT",
-          properties: {
-            efecto: { type: "STRING", enum: ["bocina", "grito", "risa"] },
+// Sin tildes ni mayúsculas, para comparar palabras
+const normalizar = (t: string) =>
+  t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+// Gemini puede activar los efectos de la biblioteca que manda la app
+const crearHerramientas = (efectos: string[]) => {
+  const nombres = efectos.filter(Boolean);
+  if (nombres.length === 0) return undefined;
+  return [
+    {
+      functionDeclarations: [
+        {
+          name: "reproducir_efecto",
+          description:
+            "Reproduce un efecto de sonido del robot. Usala cuando una persona diga el nombre de un efecto o lo pida, en cualquier idioma.",
+          parameters: {
+            type: "OBJECT",
+            properties: { efecto: { type: "STRING", enum: nombres } },
+            required: ["efecto"],
           },
-          required: ["efecto"],
         },
-      },
-    ],
-  },
-];
-const EFECTOS: Record<string, string> = { bocina: "CMD_FX_1", grito: "CMD_FX_2", risa: "CMD_FX_3" };
-const BURBUJAS_POR_CHARLA = 2;
+      ],
+    },
+  ];
+};
 
 // Live API (BidiGenerateContent) requires v1beta
 const liveAi = new GoogleGenAI({
@@ -58,6 +57,9 @@ interface ClientMessage {
   data?: string;
   mimeType?: string;
   text?: string;
+  efectos?: string[];
+  palabraSecreta?: string;
+  frases?: string[];
 }
 
 async function startServer() {
@@ -81,32 +83,48 @@ async function startServer() {
     let isClosing = false;
     let isReady = false;
     const pendingMessages: ClientMessage[] = [];
-    let burbujasUsadas = 0;
-    let ultimaBurbujaMs = 0;
+    // La palabra secreta la revisa el servidor: Gemini no la conoce
+    let efectos: string[] = [];
+    let frases: string[] = [];
+    const ultimoUso: Record<number, number> = {};
+    let palabraSecreta = "";
+    let escuchado = "";
+    let premioUsado = false;
 
-    // Atiende el pedido de Gemini: avisa a la app y le contesta a Gemini
+    const revisarPalabraSecreta = (texto: string) => {
+      escuchado = (escuchado + texto).slice(-200);
+      if (premioUsado || !palabraSecreta) return;
+      const palabras = normalizar(escuchado).split(/[^a-z0-9]+/);
+      if (palabras.includes(palabraSecreta)) {
+        premioUsado = true; // una vez por charla
+        escuchado = "";
+        safeSend({ type: "robotCommand", cmd: "CMD_MAGIA" });
+      }
+    };
+
     const atenderFunciones = (calls: { id?: string; name?: string; args?: Record<string, unknown> }[]) => {
       const functionResponses = calls.map((call) => {
-        let resultado = "función desconocida";
-        if (call.name === "tirar_burbujas") {
-          if (burbujasUsadas >= BURBUJAS_POR_CHARLA) {
-            resultado = "no se puede: ya se usaron todas las burbujas de esta charla";
-          } else if (Date.now() - ultimaBurbujaMs < 5000) {
-            resultado = "las burbujas ya están saliendo";
+        const indice = efectos.indexOf(String(call.args?.efecto));
+        let resultado = "efecto desconocido";
+        let scheduling = "WHEN_IDLE";
+        if (indice >= 0 && Date.now() - (ultimoUso[indice] ?? 0) < 10000) {
+          resultado = "ese efecto acaba de sonar";
+          scheduling = "SILENT";
+        } else if (indice >= 0) {
+          ultimoUso[indice] = Date.now();
+          const cmd = `CMD_FX_${indice + 1}`;
+          const frase = frases[indice];
+          safeSend({ type: "robotCommand", cmd: "CMD_SHOW" }); // cara al azar
+          if (frase) {
+            safeSend({ type: "pendingEffect", cmd }); // suena cuando termina de hablar
+            resultado = `Decí ahora esta frase, tal cual y sin agregar nada: "${frase}"`;
           } else {
-            burbujasUsadas++;
-            ultimaBurbujaMs = Date.now();
-            safeSend({ type: "robotCommand", cmd: "CMD_BURBUJAS" });
-            resultado = "burbujas activadas";
-          }
-        } else if (call.name === "reproducir_efecto") {
-          const cmd = EFECTOS[String(call.args?.efecto)];
-          if (cmd) {
             safeSend({ type: "robotCommand", cmd });
             resultado = "efecto reproducido";
+            scheduling = "SILENT";
           }
         }
-        return { id: call.id, name: call.name, response: { result: resultado } };
+        return { id: call.id, name: call.name, response: { result: resultado }, scheduling: scheduling as any };
       });
       session?.sendToolResponse({ functionResponses });
     };
@@ -190,6 +208,10 @@ async function startServer() {
 
         try {
           const voiceName = msg.voiceName || "Puck";
+          // La posición en la lista es el número de archivo: no se reordena
+          efectos = (msg.efectos ?? []).map((e) => String(e).trim()).slice(0, 99);
+          palabraSecreta = normalizar(String(msg.palabraSecreta ?? "").trim());
+          frases = (msg.frases ?? []).map((f) => String(f).trim().slice(0, 200));
           const systemInstruction = msg.systemInstruction?.trim() || DEFAULT_SYSTEM_INSTRUCTION;
 
           session = await liveAi.live.connect({
@@ -202,7 +224,7 @@ async function startServer() {
                 },
               },
               systemInstruction,
-              tools: ROBOT_TOOLS as any,
+              tools: crearHerramientas(efectos) as any,
               inputAudioTranscription: {},
               outputAudioTranscription: {},
             },
@@ -219,6 +241,7 @@ async function startServer() {
                 if (!content) return;
 
                 if (content.inputTranscription?.text) {
+                  revisarPalabraSecreta(content.inputTranscription.text);
                   safeSend({
                     type: "inputTranscript",
                     text: content.inputTranscription.text,
