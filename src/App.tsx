@@ -18,6 +18,7 @@ import { RobotFace } from "./components/RobotFace";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { SessionTimer } from "./components/SessionTimer";
 import { RobotControls } from "./components/RobotControls";
+import { TurnPanel } from "./components/TurnPanel";
 import { GamepadControl } from "./components/GamepadControl";
 import { useRastabotiController } from "./hooks/useRastabotiController";
 import { RobotState } from "./types/robot";
@@ -97,6 +98,9 @@ export default function App() {
     handleModeIdle,
     goToStandby,
     sendRobotCommand,
+    turno,
+    minutosTurno,
+    setMinutosTurno,
     triggerManualPhoto,
     applySystemInstructionNow,
     clearLogs,
@@ -241,6 +245,14 @@ export default function App() {
               mobileTab !== "consola" ? "hidden lg:block" : ""
             }`}
           >
+            <TurnPanel
+              turno={turno}
+              minutos={minutosTurno}
+              onMinutos={setMinutosTurno}
+              connected={bleState === "connected"}
+              onSend={sendRobotCommand}
+            />
+
             {/* Primary State Card */}
             <section
               className={`rounded-2xl border ${meta.borderClass} bg-white dark:bg-zinc-950 p-5 sm:p-6 space-y-5 transition-colors`}
