@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 // Control del robot con un mando Bluetooth. Cada botón se asigna desde la app.
 const ACCIONES = [
+  { id: "CMD_TURNO", label: "Turno: habilitar / terminar", def: -1 },
+  { id: "CMD_LIBRE", label: "Modo libre (sí/no)", def: -1 },
   { id: "hablar", label: "Hablar (sí/no)", def: 0 },
   { id: "CMD_BURBUJAS", label: "Burbujas (sí/no)", def: 1 },
   { id: "CMD_JUEGO", label: "Simón dice (sí/no)", def: 3 },
