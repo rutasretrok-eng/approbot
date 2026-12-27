@@ -42,6 +42,9 @@ export interface RobotConfig {
   muteMicWhileSpeaking: boolean;
   vadThreshold: number;
   greetingText?: string;
+  efectos?: string;
+  frases?: string;
+  palabraSecreta?: string;
 }
 
 export const DEFAULT_GREETING =
