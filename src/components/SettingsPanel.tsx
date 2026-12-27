@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ProfileBar } from "./ProfileBar";
+import { EffectsLibrary } from "./EffectsLibrary";
 import { RotateCcw, Check } from "lucide-react";
 import { Dispatch, SetStateAction } from "react";
 import {
@@ -50,6 +51,7 @@ export function SettingsPanel({
       </div>
 
       <ProfileBar config={config} setConfig={setConfig} />
+      <EffectsLibrary config={config} setConfig={setConfig} />
 
       {/* System Instruction */}
       <div className="space-y-2">
