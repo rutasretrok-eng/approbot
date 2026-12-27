@@ -25,6 +25,10 @@ const crearHerramientas = (efectos: string[]) => {
     {
       functionDeclarations: [
         {
+          name: "parar_musica",
+          description: "Detiene la música o el sonido de fondo. Usala cuando termine el juego o el cuento, o si lo piden.",
+        },
+        {
           name: "reproducir_efecto",
           description:
             "Reproduce un efecto de sonido del robot. Usala cuando una persona diga el nombre de un efecto o lo pida, en cualquier idioma.",
@@ -104,6 +108,10 @@ async function startServer() {
 
     const atenderFunciones = (calls: { id?: string; name?: string; args?: Record<string, unknown> }[]) => {
       const functionResponses = calls.map((call) => {
+        if (call.name === "parar_musica") {
+          safeSend({ type: "robotCommand", cmd: "CMD_PARAR" });
+          return { id: call.id, name: call.name, response: { result: "música detenida" }, scheduling: "SILENT" as any };
+        }
         const indice = efectos.indexOf(String(call.args?.efecto));
         let resultado = "efecto desconocido";
         let scheduling = "WHEN_IDLE";
@@ -113,9 +121,16 @@ async function startServer() {
         } else if (indice >= 0) {
           ultimoUso[indice] = Date.now();
           const cmd = `CMD_FX_${indice + 1}`;
-          const frase = frases[indice];
+          const frase = frases[indice] ?? "";
           safeSend({ type: "robotCommand", cmd: "CMD_SHOW" }); // cara al azar
-          if (frase) {
+          if (frase.startsWith?.("+")) {
+            // Orden con música de fondo: suena ya y se corta al terminar la charla
+            safeSend({ type: "backgroundSound", cmd });
+            resultado = `La música de fondo ya suena. Hacé ahora esto: ${frase.slice(1)}. Cuando termine, llamá a parar_musica.`;
+          } else if (frase.startsWith?.("*")) {
+            safeSend({ type: "pendingEffect", cmd }); // remate al terminar de hablar
+            resultado = `Hacé ahora esto: ${frase.slice(1)}. No menciones el sonido.`;
+          } else if (frase) {
             safeSend({ type: "pendingEffect", cmd }); // suena cuando termina de hablar
             resultado = `Decí ahora esta frase, tal cual y sin agregar nada: "${frase}"`;
           } else {
