@@ -75,6 +75,12 @@ export function useRastabotiController() {
   const speechDetectedRef = useRef<boolean>(false);
   const greetingRef = useRef<boolean>(false); // true mientras el robot saluda
   const backgroundRef = useRef<boolean>(false); // hay música de fondo sonando
+  const [turno, setTurno] = useState<{ estado: "bloqueado" | "listo" | "jugando" | "libre"; hasta: number }>(
+    { estado: "bloqueado", hasta: 0 }
+  );
+  const [minutosTurno, setMinutosTurnoState] = useState<number>(
+    () => Number(window.localStorage.getItem("rastabotiMinutosTurno")) || 3
+  );
   // Sonido que espera a que el robot termine su frase
   const pendingFxRef = useRef<{ cmd: string; hablo: boolean; timer: number } | null>(null);
   const photoCapturedForTurnRef = useRef<boolean>(false);
@@ -583,6 +589,15 @@ export function useRastabotiController() {
           handleModeSimon("BLE");
         } else if (cmd === "MODE_IDLE") {
           handleModeIdle("BLE");
+        } else if (cmd.startsWith("TURNO_INI_")) {
+          setTurno({ estado: "jugando", hasta: Date.now() + Number(cmd.slice(10)) * 1000 });
+        } else if (cmd === "TURNO_LISTO") {
+          setTurno({ estado: "listo", hasta: 0 });
+        } else if (cmd === "TURNO_LIBRE") {
+          setTurno({ estado: "libre", hasta: 0 });
+        } else if (cmd === "TURNO_FIN") {
+          setTurno({ estado: "bloqueado", hasta: 0 });
+          handleModeIdle("BLE"); // cierra la charla
         } else {
           addLog("BLE_RX", `Comando no reconocido: ${cmd}`, "warn");
         }
@@ -795,7 +810,16 @@ export function useRastabotiController() {
     goToStandby,
     triggerManualPhoto,
     sendRobotCommand: (cmd: string) => {
+      // Antes de habilitar se informa la duración elegida
+      if (cmd === "CMD_TURNO") bleRef.current?.sendCommand(`CMD_TIEMPO_${minutosTurno}`);
       bleRef.current?.sendCommand(cmd);
+    },
+    turno,
+    minutosTurno,
+    setMinutosTurno: (m: number) => {
+      setMinutosTurnoState(m);
+      window.localStorage.setItem("rastabotiMinutosTurno", String(m));
+      bleRef.current?.sendCommand(`CMD_TIEMPO_${m}`);
     },
     applySystemInstructionNow,
     clearLogs,
