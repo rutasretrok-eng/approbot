@@ -74,6 +74,7 @@ export function useRastabotiController() {
   const countdownIntervalRef = useRef<number | null>(null);
   const speechDetectedRef = useRef<boolean>(false);
   const greetingRef = useRef<boolean>(false); // true mientras el robot saluda
+  const backgroundRef = useRef<boolean>(false); // hay música de fondo sonando
   // Sonido que espera a que el robot termine su frase
   const pendingFxRef = useRef<{ cmd: string; hablo: boolean; timer: number } | null>(null);
   const photoCapturedForTurnRef = useRef<boolean>(false);
@@ -163,6 +164,12 @@ export function useRastabotiController() {
     (targetState: "ESPERA" | "PAUSA", reason: string) => {
       turnTokenRef.current += 1;
       clearTimers();
+
+      // Al cerrar la charla se corta la música de fondo
+      if (backgroundRef.current) {
+        backgroundRef.current = false;
+        bleRef.current?.sendCommand("CMD_PARAR");
+      }
 
       const prevState = robotStateRef.current;
       const wasSpeaking =
@@ -353,6 +360,12 @@ export function useRastabotiController() {
             bleRef.current?.sendCommand(cmd);
           }, 12000); // respaldo si no llega a decir la frase
           pendingFxRef.current = { cmd, hablo: false, timer };
+          return;
+        }
+
+        if (msg.type === "backgroundSound" && (msg as { cmd?: string }).cmd) {
+          backgroundRef.current = true;
+          bleRef.current?.sendCommand((msg as { cmd?: string }).cmd as string);
           return;
         }
 
