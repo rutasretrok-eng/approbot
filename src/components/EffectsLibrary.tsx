@@ -23,7 +23,10 @@ export function EffectsLibrary({
 
   return (
     <div className="space-y-3 text-xs text-slate-500 dark:text-zinc-400">
-      <div>Efectos por voz. La frase es opcional: el robot la dice antes del sonido.</div>
+      <div>
+        Efectos por voz. Frase opcional: se dice antes del sonido. Con * adelante es una orden
+        y el sonido va al final. Con + adelante es una orden con música de fondo.
+      </div>
       {palabras.map((palabra, i) => (
         <div key={i} className="space-y-1">
           <div>Archivo {String(i + 1).padStart(3, "0")}.mp3</div>
