@@ -18,6 +18,18 @@ const normalizar = (t: string) =>
   t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 // Gemini puede activar los efectos de la biblioteca que manda la app
+// Explica a Gemini qué significa cada palabra clave, para que no se la saltee
+const crearGuia = (efectos: string[], frases: string[]) => {
+  const lineas = efectos
+    .map((palabra, i) => (palabra ? `- "${palabra}": ${(frases[i] ?? "").replace(/^[+*]\s*\d*\s*/, "") || "sonido"}` : ""))
+    .filter(Boolean);
+  if (lineas.length === 0) return "";
+  return `
+
+REGLA DE SONIDOS: tenés claves con sonido propio. Cuando alguien pida algo relacionado con una clave (con sus palabras y en cualquier idioma, incluidos sinónimos: un chiste es una piada, una adivinanza es uma adivinha), llamá SIEMPRE a reproducir_efecto con esa clave ANTES de contar o hacer nada, aunque puedas hacerlo sin la función. Claves:
+${lineas.join("\n")}`;
+};
+
 const crearHerramientas = (efectos: string[]) => {
   const nombres = efectos.filter(Boolean);
   if (nombres.length === 0) return undefined;
@@ -26,12 +38,12 @@ const crearHerramientas = (efectos: string[]) => {
       functionDeclarations: [
         {
           name: "parar_musica",
-          description: "Detiene la música o el sonido de fondo. Usala cuando termine el juego o el cuento, o si lo piden.",
+          description: "Detiene la música o el sonido de fondo. Usala solo si una persona pide parar la música.",
         },
         {
           name: "reproducir_efecto",
           description:
-            "Reproduce un efecto de sonido del robot. Usala cuando una persona diga el nombre de un efecto o lo pida, en cualquier idioma.",
+            "Activa el sonido de una clave. Usala cuando una persona diga la clave o pida algo relacionado (chiste, adivinanza, cuento), en cualquier idioma.",
           parameters: {
             type: "OBJECT",
             properties: { efecto: { type: "STRING", enum: nombres } },
@@ -124,9 +136,14 @@ async function startServer() {
           const frase = frases[indice] ?? "";
           safeSend({ type: "robotCommand", cmd: "CMD_SHOW" }); // cara al azar
           if (frase.startsWith?.("+")) {
-            // Orden con música de fondo: suena ya y se corta al terminar la charla
-            safeSend({ type: "backgroundSound", cmd });
-            resultado = `La música de fondo ya suena. Hacé ahora esto: ${frase.slice(1)}. Cuando termine, llamá a parar_musica.`;
+            // "+25 conte..." = relato de unos 25 s; la música se corta al terminar de hablar
+            const [, segundos, orden] = frase.match(/^\+\s*(\d*)\s*(.*)$/) ?? ["", "", frase.slice(1)];
+            const s = Math.min(Number(segundos) || 0, 120);
+            safeSend({ type: "backgroundSound", cmd, stopAtEnd: s > 0 });
+            const largo = s
+              ? ` Tu relato tiene que durar unos ${s} segundos hablados, cerca de ${Math.round(s * 2.4)} palabras, sin pausas largas.`
+              : "";
+            resultado = `La música de fondo ya suena. Hacé ahora esto: ${orden}.${largo} No menciones la música.`;
           } else if (frase.startsWith?.("*")) {
             safeSend({ type: "pendingEffect", cmd }); // remate al terminar de hablar
             resultado = `Hacé ahora esto: ${frase.slice(1)}. No menciones el sonido.`;
@@ -238,7 +255,7 @@ async function startServer() {
                   prebuiltVoiceConfig: { voiceName },
                 },
               },
-              systemInstruction,
+              systemInstruction: systemInstruction + crearGuia(efectos, frases),
               tools: crearHerramientas(efectos) as any,
               inputAudioTranscription: {},
               outputAudioTranscription: {},
