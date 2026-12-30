@@ -8,9 +8,14 @@ const GRUPOS = [
     botones: [
       { label: "Burbujas", cmd: "CMD_BURBUJAS" },
       { label: "Simón dice", cmd: "CMD_JUEGO" },
+      { label: "Atrapa la luz", cmd: "CMD_ATRAPA" },
       { label: "Salir", cmd: "CMD_SALIR" },
       { label: "Efecto", cmd: "CMD_EFECTO" },
     ],
+  },
+  {
+    titulo: "Efectos",
+    botones: [1, 2, 3].map((n) => ({ label: `Efecto ${n}`, cmd: `CMD_FX_${n}` })),
   },
   {
     titulo: "Música",
@@ -37,7 +42,7 @@ export function RobotControls({
 }) {
   const press = (cmd: string) => {
     // Caras, juego y dormir cierran antes la charla (cuida tokens)
-    if (talking && (cmd.startsWith("CMD_CARA") || cmd === "CMD_JUEGO" || cmd === "CMD_SALIR")) {
+    if (talking && (cmd.startsWith("CMD_CARA") || cmd === "CMD_JUEGO" || cmd === "CMD_ATRAPA" || cmd === "CMD_SALIR")) {
       onStopTalk();
     }
     onSend(cmd);

@@ -7,12 +7,13 @@ const ACCIONES = [
   { id: "hablar", label: "Hablar (sí/no)", def: 0 },
   { id: "CMD_BURBUJAS", label: "Burbujas (sí/no)", def: 1 },
   { id: "CMD_JUEGO", label: "Simón dice (sí/no)", def: 3 },
+  { id: "CMD_ATRAPA", label: "Atrapa la luz (sí/no)", def: -1 },
   { id: "CMD_SALIR", label: "Salir de todo", def: 4 },
   { id: "CMD_MUSICA", label: "Música (sí/no)", def: -1 },
   { id: "CMD_EFECTO", label: "Efecto (va rotando)", def: -1 },
-  { id: "CMD_FX_1", label: "Bocina", def: -1 },
-  { id: "CMD_FX_2", label: "Grito", def: -1 },
-  { id: "CMD_FX_3", label: "Risa", def: -1 },
+  { id: "CMD_FX_1", label: "Efecto 1", def: -1 },
+  { id: "CMD_FX_2", label: "Efecto 2", def: -1 },
+  { id: "CMD_FX_3", label: "Efecto 3", def: -1 },
   { id: "CMD_CARA_ANT", label: "Cara anterior", def: -1 },
   { id: "CMD_CARA_SIG", label: "Cara siguiente", def: -1 },
   { id: "CMD_VOL_MAS", label: "Subir volumen", def: 12 },
@@ -68,7 +69,7 @@ export function GamepadControl({
       d.onTalk();
       return;
     }
-    if (d.talking && (accion.startsWith("CMD_CARA") || accion === "CMD_JUEGO" || accion === "CMD_SALIR")) {
+    if (d.talking && (accion.startsWith("CMD_CARA") || accion === "CMD_JUEGO" || accion === "CMD_ATRAPA" || accion === "CMD_SALIR")) {
       d.onStopTalk();
     }
     d.onSend(accion);
