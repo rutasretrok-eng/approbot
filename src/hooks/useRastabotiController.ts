@@ -75,6 +75,8 @@ export function useRastabotiController() {
   const speechDetectedRef = useRef<boolean>(false);
   const greetingRef = useRef<boolean>(false); // true mientras el robot saluda
   const backgroundRef = useRef<boolean>(false); // hay música de fondo sonando
+  // Música que se corta cuando el robot termina su relato
+  const storyRef = useRef<{ desde: number; hablo: boolean } | null>(null);
   const [turno, setTurno] = useState<{ estado: "bloqueado" | "listo" | "jugando" | "libre"; hasta: number }>(
     { estado: "bloqueado", hasta: 0 }
   );
@@ -172,6 +174,7 @@ export function useRastabotiController() {
       clearTimers();
 
       // Al cerrar la charla se corta la música de fondo
+      storyRef.current = null;
       if (backgroundRef.current) {
         backgroundRef.current = false;
         bleRef.current?.sendCommand("CMD_PARAR");
@@ -366,17 +369,23 @@ export function useRastabotiController() {
             bleRef.current?.sendCommand(cmd);
           }, 12000); // respaldo si no llega a decir la frase
           pendingFxRef.current = { cmd, hablo: false, timer };
+          addLog("GEMINI", `Sonido al terminar: ${cmd}`);
           return;
         }
 
         if (msg.type === "backgroundSound" && (msg as { cmd?: string }).cmd) {
           backgroundRef.current = true;
+          storyRef.current = (msg as { stopAtEnd?: boolean }).stopAtEnd
+            ? { desde: Date.now(), hablo: false }
+            : null;
+          addLog("GEMINI", `Música de fondo: ${(msg as { cmd?: string }).cmd}`);
           bleRef.current?.sendCommand((msg as { cmd?: string }).cmd as string);
           return;
         }
 
         if (msg.type === "audio" && msg.data) {
           if (pendingFxRef.current) pendingFxRef.current.hablo = true;
+          if (storyRef.current) storyRef.current.hablo = true;
           audioRef.current?.enqueueOutputAudio(msg.data);
           return;
         }
@@ -675,6 +684,12 @@ export function useRastabotiController() {
       onPlaybackEnd: () => {
         greetingRef.current = false;
         const fx = pendingFxRef.current;
+        const story = storyRef.current;
+        if (story?.hablo && Date.now() - story.desde > 6000) {
+          storyRef.current = null;
+          backgroundRef.current = false;
+          bleRef.current?.sendCommand("CMD_PARAR");
+        }
         if (fx?.hablo) {
           window.clearTimeout(fx.timer);
           pendingFxRef.current = null;
