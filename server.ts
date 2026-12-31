@@ -105,10 +105,14 @@ async function startServer() {
     const ultimoUso: Record<number, number> = {};
     let palabraSecreta = "";
     let escuchado = "";
+    let ultimoTrozoMs = 0;
     let premioUsado = false;
 
     const revisarPalabraSecreta = (texto: string) => {
-      escuchado = (escuchado + texto).slice(-200);
+      // Una frase nueva (tras una pausa) se separa de la anterior
+      const pausa = Date.now() - ultimoTrozoMs > 1200;
+      ultimoTrozoMs = Date.now();
+      escuchado = (escuchado + (pausa ? " " : "") + texto).slice(-200);
       if (premioUsado || !palabraSecreta) return;
       const palabras = normalizar(escuchado).split(/[^a-z0-9]+/);
       if (palabras.includes(palabraSecreta)) {
@@ -270,6 +274,7 @@ async function startServer() {
                 }
 
                 const content = message.serverContent;
+                if (content?.turnComplete || content?.interrupted) escuchado += " ";
                 if (!content) return;
 
                 if (content.inputTranscription?.text) {
